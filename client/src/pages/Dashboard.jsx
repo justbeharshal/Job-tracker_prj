@@ -1,32 +1,521 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { getStats } from '../api/stats';
+import { getApplications } from '../api/applications';
+import AddApplicationModal from '../components/applications/AddApplicationModal';
+
+const STAT_CARDS = [
+  {
+    label: 'Total',
+    key: 'total',
+    icon: 'work',
+    iconClass: 'bg-primary-fixed text-on-primary-fixed-variant',
+  },
+  {
+    label: 'Wishlist',
+    key: 'WISHLIST',
+    icon: 'bookmark',
+    iconClass: 'bg-primary-fixed text-on-primary-fixed-variant',
+  },
+  {
+    label: 'Applied',
+    key: 'APPLIED',
+    icon: 'send',
+    iconClass: 'bg-info-container text-on-info-container',
+  },
+  {
+    label: 'Interview',
+    key: 'INTERVIEW',
+    icon: 'forum',
+    iconClass: 'bg-secondary-fixed text-on-secondary-fixed-variant',
+  },
+  {
+    label: 'Offer',
+    key: 'OFFER',
+    icon: 'celebration',
+    iconClass: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
+  },
+  {
+    label: 'Rejected',
+    key: 'REJECTED',
+    icon: 'cancel',
+    iconClass: 'bg-error-container text-on-error-container',
+  },
+];
+
+const STATUS_STYLES = {
+  WISHLIST: 'bg-primary-fixed text-on-primary-fixed-variant',
+  APPLIED: 'bg-info-container text-on-info-container',
+  INTERVIEW: 'bg-secondary-fixed text-on-secondary-fixed-variant',
+  OFFER: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
+  REJECTED: 'bg-error-container text-on-error-container',
+};
+
+function formatStatus(status) {
+  if (!status) return 'Unknown status';
+  return status.charAt(0) + status.slice(1).toLowerCase();
+}
+
+function formatDate(value) {
+  if (!value) return 'Date not set';
+
+  const date = new Date(
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? `${value}T00:00:00`
+      : value
+  );
+
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date);
+}
+
+function SectionHeading({ icon, children, detail }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="material-symbols-outlined text-primary-container">
+          {icon}
+        </span>
+        <h2 className="truncate font-space text-lg font-bold text-on-surface">
+          {children}
+        </h2>
+      </div>
+      {detail && (
+        <span className="shrink-0 font-dm text-xs font-medium text-on-surface-variant">
+          {detail}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function EmptyState({ icon, children }) {
+  return (
+    <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low px-4 py-6 text-center">
+      <span className="material-symbols-outlined text-3xl text-outline">
+        {icon}
+      </span>
+      <p className="font-dm text-sm text-on-surface-variant">{children}</p>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { user, clearSession } = useAuth();
   const navigate = useNavigate();
+  const [stats, setStats] = useState(null);
+  const [applications, setApplications] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [isAddApplicationOpen, setIsAddApplicationOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   function logout() {
     clearSession();
     navigate('/login', { replace: true });
   }
 
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const [statsData, applicationsData] = await Promise.all([
+        getStats(),
+        getApplications({ page: 1, limit: 5, sort: 'updated_at_desc' }),
+      ]);
+
+      if (
+        !statsData?.countsByStatus ||
+        !Array.isArray(statsData.recentActivity) ||
+        !Array.isArray(statsData.upcomingFollowUps) ||
+        !Array.isArray(applicationsData?.applications)
+      ) {
+        throw new Error('The server returned dashboard data in an unexpected format.');
+      }
+
+      setStats(statsData);
+      setApplications(applicationsData.applications);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to load your dashboard. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleApplicationCreated = useCallback(() => {
+    setIsAddApplicationOpen(false);
+    setSuccessMessage('Application added successfully.');
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const hasApplications = applications?.length > 0;
+
   return (
-    <main className="w-full min-h-screen bg-surface flex flex-col items-center justify-center gap-6">
-      <div className="bg-surface-container-lowest border-2 border-on-surface rounded-2xl shadow-brutal p-10 text-center max-w-sm w-full mx-6">
-        <span className="material-symbols-outlined text-5xl text-primary-container mb-4 block">
-          check_circle
-        </span>
-        <h1 className="font-space font-bold text-[24px] leading-[28px] tracking-[-0.02em] text-on-surface mb-2">
-          You're in, {user?.name}! 🎉
-        </h1>
-        <p className="font-dm text-sm text-on-surface-variant mb-6">
-          Dashboard coming soon. Auth is working end-to-end.
-        </p>
-        <button onClick={logout} className="btn-primary">
-          Logout
-        </button>
+    <main className="min-h-screen bg-surface">
+      <header className="sticky top-0 z-10 border-b-2 border-on-surface bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="material-symbols-outlined flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-on-surface bg-primary-container text-on-primary-container shadow-brutal-sm">
+              work
+            </span>
+            <span className="truncate font-space text-base font-bold tracking-tight text-on-surface sm:text-lg">
+              Job Application Tracker
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden max-w-40 truncate font-dm text-sm font-semibold text-on-surface sm:block">
+              {user?.name || 'Welcome'}
+            </span>
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-xl border-2 border-on-surface bg-surface-container-lowest px-4 py-2 font-space text-sm font-bold text-on-surface shadow-brutal-sm transition-all hover:-translate-y-0.5 hover:bg-surface-container-high active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
+        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="mb-2 font-dm text-sm font-semibold uppercase tracking-[0.12em] text-primary">
+              Your job search at a glance
+            </p>
+            <h1 className="font-space text-3xl font-bold tracking-tight text-on-surface sm:text-4xl">
+              Welcome back{user?.name ? `, ${user.name}` : ''}
+            </h1>
+            <p className="mt-2 font-dm text-base text-on-surface-variant">
+              Keep your applications moving forward.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setSuccessMessage('');
+                setIsAddApplicationOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-2xl border-2 border-on-surface bg-primary-container px-4 py-3 font-space text-sm font-bold text-on-primary shadow-brutal transition-all hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-brutal-sm"
+            >
+              <span className="material-symbols-outlined text-lg">add</span>
+              Add Application
+            </button>
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border-2 border-on-surface bg-surface-container-lowest px-3 py-1.5 font-dm text-xs font-bold uppercase tracking-wide text-on-surface shadow-brutal-sm">
+              <span className="h-2 w-2 rounded-full bg-primary-container" />
+              Dashboard
+            </span>
+          </div>
+        </section>
+
+        {successMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-2xl border-2 border-on-surface bg-success-container px-4 py-3 font-dm text-sm font-semibold text-on-success-container shadow-brutal-sm"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              check_circle
+            </span>
+            {successMessage}
+          </div>
+        )}
+
+        {error ? (
+          <section
+            role="alert"
+            className="flex flex-col items-start gap-4 rounded-2xl border-2 border-on-surface bg-error-container p-5 shadow-brutal sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-on-error-container">
+                error
+              </span>
+              <div>
+                <h2 className="font-space font-bold text-on-error-container">
+                  We couldn&apos;t load your dashboard
+                </h2>
+                <p className="mt-1 font-dm text-sm text-on-error-container">
+                  {error}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={loadDashboard}
+              disabled={loading}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl border-2 border-on-surface bg-surface-container-lowest px-4 py-2 font-space text-sm font-bold text-on-surface shadow-brutal-sm transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="material-symbols-outlined text-lg">refresh</span>
+              Retry
+            </button>
+          </section>
+        ) : null}
+
+        <section aria-labelledby="stats-heading">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2
+                id="stats-heading"
+                className="font-space text-xl font-bold text-on-surface"
+              >
+                Application overview
+              </h2>
+              <p className="mt-1 font-dm text-sm text-on-surface-variant">
+                Your progress across every stage.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+            {loading
+              ? STAT_CARDS.map((card) => (
+                  <div
+                    key={card.key}
+                    className="min-h-32 animate-pulse rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal-sm"
+                    aria-label={`Loading ${card.label} statistic`}
+                  >
+                    <div className="mb-5 h-8 w-8 rounded-lg bg-surface-container-high" />
+                    <div className="h-7 w-12 rounded bg-surface-container-high" />
+                    <div className="mt-2 h-3 w-20 rounded bg-surface-container-high" />
+                  </div>
+                ))
+              : stats &&
+                STAT_CARDS.map((card) => {
+                  const value =
+                    card.key === 'total'
+                      ? stats.total
+                      : stats.countsByStatus[card.key];
+
+                  return (
+                    <article
+                      key={card.key}
+                      className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal-sm transition-transform hover:-translate-y-1 sm:p-5"
+                    >
+                      <span
+                        className={`mb-4 flex h-9 w-9 items-center justify-center rounded-xl ${card.iconClass}`}
+                      >
+                        <span className="material-symbols-outlined text-xl">
+                          {card.icon}
+                        </span>
+                      </span>
+                      <p className="font-space text-2xl font-bold leading-none text-on-surface sm:text-3xl">
+                        {value}
+                      </p>
+                      <p className="mt-2 font-dm text-sm font-semibold text-on-surface-variant">
+                        {card.label}
+                      </p>
+                    </article>
+                  );
+                })}
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          <section className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-7">
+            <SectionHeading
+              icon="work"
+              detail={
+                !loading && hasApplications
+                  ? `${applications.length} shown`
+                  : undefined
+              }
+            >
+              Recent Applications
+            </SectionHeading>
+            <div className="mt-5">
+              {loading ? (
+                <div className="space-y-3" aria-label="Loading recent applications">
+                  {[0, 1, 2].map((item) => (
+                    <div
+                      key={item}
+                      className="h-20 animate-pulse rounded-xl bg-surface-container-low"
+                    />
+                  ))}
+                </div>
+              ) : hasApplications ? (
+                <ul className="space-y-3">
+                  {applications.map((application) => (
+                    <li
+                      key={application.id}
+                      className="flex flex-col gap-3 rounded-xl border-2 border-on-surface bg-surface-container-low p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="material-symbols-outlined mt-0.5 text-primary-container">
+                          business_center
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="truncate font-space font-bold text-on-surface">
+                            {application.role}
+                          </h3>
+                          <p className="truncate font-dm text-sm text-on-surface-variant">
+                            {application.company}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
+                        <span
+                          className={`rounded-full px-3 py-1 font-dm text-xs font-bold ${STATUS_STYLES[application.status] || 'bg-surface-container-high text-on-surface-variant'}`}
+                        >
+                          {formatStatus(application.status)}
+                        </span>
+                        <span className="font-dm text-xs text-on-surface-variant">
+                          Updated {formatDate(application.updated_at)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState icon="work_off">
+                  No applications yet. Your applications will appear here.
+                </EmptyState>
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-5">
+            <SectionHeading
+              icon="event_upcoming"
+              detail={
+                !loading && stats
+                  ? `${stats.upcomingFollowUps.length} upcoming`
+                  : undefined
+              }
+            >
+              Upcoming Follow-ups
+            </SectionHeading>
+            <div className="mt-5">
+              {loading ? (
+                <div className="space-y-3" aria-label="Loading upcoming follow-ups">
+                  {[0, 1].map((item) => (
+                    <div
+                      key={item}
+                      className="h-20 animate-pulse rounded-xl bg-surface-container-low"
+                    />
+                  ))}
+                </div>
+              ) : stats?.upcomingFollowUps.length ? (
+                <ul className="space-y-3">
+                  {stats.upcomingFollowUps.map((followUp) => (
+                    <li
+                      key={followUp.id}
+                      className="rounded-xl border-2 border-on-surface bg-surface-container-low p-4"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex min-w-0 items-center gap-2 font-dm text-xs font-bold uppercase tracking-wide text-primary">
+                          <span className="material-symbols-outlined text-base">
+                            calendar_month
+                          </span>
+                          <span className="truncate">
+                            {formatDate(followUp.follow_up_on)}
+                          </span>
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 font-dm text-[11px] font-bold ${STATUS_STYLES[followUp.status] || 'bg-surface-container-high text-on-surface-variant'}`}
+                        >
+                          {formatStatus(followUp.status)}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 truncate font-space font-bold text-on-surface">
+                        {followUp.role}
+                      </h3>
+                      <p className="mt-1 truncate font-dm text-sm text-on-surface-variant">
+                        {followUp.company}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState icon="event_available">
+                  No follow-ups due in the next 7 days.
+                </EmptyState>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <section className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6">
+          <SectionHeading
+            icon="history"
+            detail={
+              !loading && stats
+                ? `${stats.recentActivity.length} recent updates`
+                : undefined
+            }
+          >
+            Recent Activity
+          </SectionHeading>
+          <div className="mt-5">
+            {loading ? (
+              <div className="space-y-3" aria-label="Loading recent activity">
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className="h-14 animate-pulse rounded-xl bg-surface-container-low"
+                  />
+                ))}
+              </div>
+            ) : stats?.recentActivity.length ? (
+              <ul className="divide-y-2 divide-surface-container">
+                {stats.recentActivity.map((activity) => (
+                  <li
+                    key={activity.id}
+                    className="flex items-start gap-3 py-4 first:pt-0 last:pb-0 sm:items-center"
+                  >
+                    <span className="material-symbols-outlined mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-on-primary-fixed-variant sm:mt-0">
+                      {activity.from_status ? 'sync_alt' : 'add_circle'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-dm text-sm text-on-surface">
+                        <span className="font-bold">{activity.company}</span>
+                        <span className="text-on-surface-variant">
+                          {' '}
+                          · {activity.role}
+                        </span>
+                      </p>
+                      <p className="mt-1 font-dm text-xs text-on-surface-variant">
+                        {activity.from_status
+                          ? `${formatStatus(activity.from_status)} → ${formatStatus(activity.to_status)}`
+                          : `Added as ${formatStatus(activity.to_status)}`}
+                      </p>
+                    </div>
+                    <time className="shrink-0 pt-0.5 font-dm text-xs text-on-surface-variant sm:pt-0">
+                      {formatDate(activity.changed_at)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState icon="history_toggle_off">
+                No activity to show yet. Updates to your applications will appear here.
+              </EmptyState>
+            )}
+          </div>
+        </section>
       </div>
+
+      {isAddApplicationOpen && (
+        <AddApplicationModal
+          onClose={() => setIsAddApplicationOpen(false)}
+          onCreated={handleApplicationCreated}
+        />
+      )}
     </main>
   );
 }

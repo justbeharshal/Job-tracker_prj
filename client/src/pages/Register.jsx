@@ -151,7 +151,7 @@ export default function Register() {
                 disabled={loading || success}
                 className={`btn-primary mt-2 ${
                   success
-                    ? '!bg-tertiary-fixed-dim !text-on-surface !shadow-brutal-sm'
+                    ? '!bg-success-container !text-on-success-container !shadow-brutal-sm'
                     : ''
                 }`}
               >
