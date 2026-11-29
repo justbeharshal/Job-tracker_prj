@@ -21,6 +21,51 @@ export async function login(data) {
 }
 
 /**
+ * Request a password reset email.
+ * @param {string} email
+ */
+export async function requestPasswordReset(email) {
+  const res = await api.post('/auth/forgot-password', { email });
+  return res.data;
+}
+
+/**
+ * Set a new password using a password reset token.
+ * @param {{ token: string, password: string }} data
+ */
+export async function resetPassword(data) {
+  const res = await api.post('/auth/reset-password', data);
+  return res.data;
+}
+
+/**
+ * Update the current user's name and email.
+ * @param {{ name: string, email: string }} data
+ */
+export async function updateProfile(data) {
+  const res = await api.patch('/auth/profile', data);
+  return res.data.data.user;
+}
+
+/**
+ * Change the current user's password.
+ * @param {{ currentPassword: string, password: string }} data
+ */
+export async function changePassword(data) {
+  const res = await api.post('/auth/change-password', data);
+  return res.data;
+}
+
+/**
+ * Permanently delete the current user's account.
+ * @param {{ password: string }} data
+ */
+export async function deleteAccount(data) {
+  const res = await api.delete('/auth/account', { data });
+  return res.data;
+}
+
+/**
  * Fetch the currently authenticated user.
  * @returns {{ user: object }}
  */

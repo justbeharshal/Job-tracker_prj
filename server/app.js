@@ -22,12 +22,13 @@ app.use(
   })
 );
 
-// ── Rate limiter — 100 req / 15 min per IP ────────────────────────────────────
+// ── General rate limiter — auth routes have stricter route-specific limits ────
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/api/health',
   message: { success: false, message: 'Too many requests, please try again later.' },
 });
 app.use(limiter);

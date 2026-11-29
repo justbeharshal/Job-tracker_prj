@@ -97,7 +97,7 @@ Job-tracker_prj/
 HTTP Request
   -> helmet()               # Security headers
   -> cors()                 # Restricted to CLIENT_URL (default http://localhost:5173)
-  -> express-rate-limit     # 100 requests / 15 min per IP
+  -> express-rate-limit     # 1,000 general requests / 15 min; stricter auth limits
   -> express.json()         # Body parsing
   -> /api routes
        -> authMiddleware    # Verifies Bearer JWT -> sets req.user = { id, email, name }
@@ -167,7 +167,7 @@ Base URL: `http://localhost:5000/api`
 
 ## 7. Local Developer Setup Checklist (Do Live in KT)
 
-1. **Prerequisites:** Node.js `>= 18`, MySQL running locally, Git.
+1. **Prerequisites:** Node.js `>= 20`, MySQL running locally, Git.
 2. **Database:**
    ```bash
    mysql -u root -p < server/schema.sql

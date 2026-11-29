@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import { getStats } from '../api/stats';
 import { getApplications } from '../api/applications';
 import AddApplicationModal from '../components/applications/AddApplicationModal';
@@ -107,7 +107,8 @@ function EmptyState({ icon, children }) {
 }
 
 export default function Dashboard() {
-  const { user, clearSession } = useAuth();
+  const { user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [applications, setApplications] = useState(null);
@@ -115,11 +116,6 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [isAddApplicationOpen, setIsAddApplicationOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
-
-  function logout() {
-    clearSession();
-    navigate('/login', { replace: true });
-  }
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -163,35 +159,22 @@ export default function Dashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
+  useEffect(() => {
+    if (location.state?.openAddApplication) {
+      setIsAddApplicationOpen(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!location.hash) return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }, [location.hash]);
+
   const hasApplications = applications?.length > 0;
 
   return (
-    <main className="min-h-screen bg-surface">
-      <header className="sticky top-0 z-10 border-b-2 border-on-surface bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="material-symbols-outlined flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-on-surface bg-primary-container text-on-primary-container shadow-brutal-sm">
-              work
-            </span>
-            <span className="truncate font-space text-base font-bold tracking-tight text-on-surface sm:text-lg">
-              Job Application Tracker
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden max-w-40 truncate font-dm text-sm font-semibold text-on-surface sm:block">
-              {user?.name || 'Welcome'}
-            </span>
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-xl border-2 border-on-surface bg-surface-container-lowest px-4 py-2 font-space text-sm font-bold text-on-surface shadow-brutal-sm transition-all hover:-translate-y-0.5 hover:bg-surface-container-high active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-            >
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <main className="w-full flex-1 bg-surface">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -268,7 +251,7 @@ export default function Dashboard() {
           </section>
         ) : null}
 
-        <section aria-labelledby="stats-heading">
+        <section id="analytics" aria-labelledby="stats-heading" className="scroll-mt-24">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <h2
@@ -327,7 +310,7 @@ export default function Dashboard() {
         </section>
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <section className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-7">
+          <section id="applications" className="scroll-mt-24 rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-7">
             <SectionHeading
               icon="work"
               detail={
