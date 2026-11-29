@@ -7,6 +7,7 @@ Built in 7 days as a full-stack practice project (building in public).
 
 ## Features
 - Register / login (JWT)
+- Email-based password reset (SMTP required)
 - Create, edit, delete applications
 - Drag and drop between stages
 - Notes, follow-up dates, status history

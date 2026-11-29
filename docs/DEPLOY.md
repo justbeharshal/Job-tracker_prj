@@ -7,9 +7,12 @@
 | Client | Vercel | | [ ] |
 
 ## Steps
-1. Create the cloud MySQL database, run `server/schema.sql`
-2. Deploy `server/` to Render; set PORT, DB_*, JWT_SECRET, JWT_EXPIRES_IN, CLIENT_URL (the Vercel URL)
-3. Deploy `client/` to Vercel; set VITE_API_URL to the Render URL + /api
-4. Update CLIENT_URL on Render if the Vercel URL changed
-5. Run the full TEST_CHECKLIST on the live site
-6. Put the live link in README.md
+1. For a new database, run `server/schema.sql` once.
+2. For an existing database, take a backup and run `npm run migrate` from `server/` before starting the new application version.
+3. Deploy `server/` to Render; set PORT, DB_*, JWT_SECRET, JWT_EXPIRES_IN, CLIENT_URL (the Vercel URL)
+4. Deploy `client/` to Vercel; set VITE_API_URL to the Render URL + /api
+5. Update CLIENT_URL on Render if the Vercel URL changed
+6. Run the full TEST_CHECKLIST on the live site
+7. Put the live link in README.md
+
+The migration is repeatable and tracked in the `schema_migrations` table. It adds `users.token_version` only when absent and creates `password_reset_tokens` with `IF NOT EXISTS`; rerunning it does not modify existing user or application rows.

@@ -32,6 +32,11 @@ export function AuthProvider({ children }) {
     setUser(userData);
   }, []);
 
+  const updateUser = useCallback((userData) => {
+    localStorage.setItem('user', JSON.stringify(userData));
+    setUser(userData);
+  }, []);
+
   /** Call on logout. */
   const clearSession = useCallback(() => {
     localStorage.removeItem('token');
@@ -40,7 +45,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, saveSession, clearSession }}>
+    <AuthContext.Provider value={{ user, loading, saveSession, updateUser, clearSession }}>
       {children}
     </AuthContext.Provider>
   );

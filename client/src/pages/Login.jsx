@@ -123,6 +123,16 @@ export default function Login() {
                 />
               </div>
 
+              <div className="-mt-3 flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  state={{ email: form.email }}
+                  className="font-dm font-bold text-sm text-on-surface underline decoration-2 underline-offset-4 hover:text-primary-container transition-colors"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
               {/* Submit */}
               <button
                 type="submit"

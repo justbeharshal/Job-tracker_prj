@@ -13,7 +13,8 @@
 
 | Table | Columns | Key Constraints |
 |---|---|---|
-| `users` | id, name, email, password_hash, created_at | UNIQUE email |
+| `users` | id, name, email, password_hash, token_version, created_at | UNIQUE email |
+| `password_reset_tokens` | id, user_id, token_hash, expires_at, used_at, created_at | Hashed, single-use reset tokens; FK -> users CASCADE |
 | `companies` | id, user_id, name, website, location | UNIQUE(user_id, name); FK → users CASCADE |
 | `applications` | id, user_id, company_id, role, status, salary, job_url, applied_on, follow_up_on, created_at, updated_at | FK → users CASCADE; FK → companies CASCADE |
 | `status_history` | id, application_id, from_status, to_status, changed_at | FK → applications CASCADE |
@@ -47,7 +48,12 @@
 |---|---|---|---|---|---|
 | 1 | POST | `/auth/register` | No | `{ name, email, password }` | `201 { success, data: { token, user } }` |
 | 2 | POST | `/auth/login` | No | `{ email, password }` | `200 { success, data: { token, user } }` |
-| 3 | GET | `/auth/me` | Yes | — | `200 { success, data: { user } }` |
+| 3 | POST | `/auth/forgot-password` | No | `{ email }` | Generic response; emails a 15-minute reset link if the account exists |
+| 4 | POST | `/auth/reset-password` | No | `{ token, password }` | Updates the password; token is single-use |
+| 5 | GET | `/auth/me` | Yes | — | `200 { success, data: { user } }` |
+| 6 | PATCH | `/auth/profile` | Yes | `{ name, email }` | Update the current user's details |
+| 7 | POST | `/auth/change-password` | Yes | `{ currentPassword, password }` | Verify current password and set a new one |
+| 8 | DELETE | `/auth/account` | Yes | `{ password }` | Permanently delete account and associated records |
 
 ### Application Routes
 
@@ -185,6 +191,7 @@ Extend `applicationService.js` with:
 | `JWT_SECRET` | `change_me_to_a_long_random_string` | `middleware/auth.js`, `services/authService.js` |
 | `JWT_EXPIRES_IN` | `7d` | `services/authService.js` |
 | `CLIENT_URL` | `http://localhost:5173` | `app.js` CORS config |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | SMTP server settings | `src/utils/mailer.js` |
 
 **Action required before starting:** Copy `.env.example` to `.env` and fill in real values. The `.env` file is already in `.gitignore`.
 
@@ -203,7 +210,8 @@ Extend `applicationService.js` with:
     "cors": "^2.8",
     "helmet": "^7.0",
     "express-rate-limit": "^7.0",
-    "joi": "^17.0"
+    "joi": "^17.0",
+    "nodemailer": "^10.6"
   },
   "devDependencies": {
     "nodemon": "^3.0"
@@ -261,7 +269,7 @@ Before writing the first line of code, confirm all of the following:
 - [ ] Decision made: `recentActivity` = last 10 status_history rows (see Section 2, Issue #3)
 - [ ] Decision made: `upcomingFollowUps` = next 7 days (see Section 2, Issue #4)
 - [ ] `server/package.json` initialized (`npm init -y` inside `server/`)
-- [ ] Node.js v18+ confirmed (`node -v`)
+- [ ] Node.js v20+ confirmed (`node -v`)
 
 ---
 
@@ -269,7 +277,7 @@ Before writing the first line of code, confirm all of the following:
 
 Per `docs/PRD.md`, do not build any of these in the backend:
 
-- Email reminders or any email service
+- Email reminders (password-reset email is implemented separately)
 - Resume upload or file storage
 - Admin routes or admin middleware
 - Refresh token endpoint (single JWT, 7-day expiry is sufficient for MVP)
