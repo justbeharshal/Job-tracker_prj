@@ -31,7 +31,8 @@ export default function Navbar() {
 
   const links = [
     { label: 'Dashboard', to: '/dashboard', icon: 'space_dashboard', active: location.pathname === '/dashboard' && !location.hash },
-    { label: 'Applications', to: '/dashboard#applications', icon: 'work', active: location.hash === '#applications' },
+    { label: 'Board', to: '/board', icon: 'view_kanban', active: location.pathname === '/board' },
+    { label: 'Applications', to: '/applications', icon: 'work', active: location.pathname === '/applications' || location.pathname.startsWith('/applications/') },
     { label: 'Analytics', to: '/dashboard#analytics', icon: 'monitoring', active: location.hash === '#analytics' },
     { label: 'Profile', to: '/profile', icon: 'person', active: location.pathname === '/profile' },
   ];
