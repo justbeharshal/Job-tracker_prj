@@ -19,6 +19,12 @@ const INITIAL_VALUES = {
   followUpOn: '',
 };
 
+function getInitialStatus(initialStatus) {
+  return STATUSES.some((status) => status.value === initialStatus)
+    ? initialStatus
+    : 'WISHLIST';
+}
+
 function isValidCalendarDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
@@ -111,8 +117,12 @@ export default function ApplicationForm({
   isSubmitting,
   submissionError,
   onClearSubmissionError,
+  initialStatus = 'WISHLIST',
 }) {
-  const [values, setValues] = useState(INITIAL_VALUES);
+  const [values, setValues] = useState(() => ({
+    ...INITIAL_VALUES,
+    status: getInitialStatus(initialStatus),
+  }));
   const [errors, setErrors] = useState({});
 
   function handleChange(event) {

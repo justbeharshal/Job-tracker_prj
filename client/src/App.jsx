@@ -5,6 +5,7 @@ import Register       from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword  from './pages/ResetPassword';
 import Dashboard      from './pages/Dashboard';
+import Board          from './pages/Board';
 import Profile        from './pages/Profile';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout      from './components/AppLayout';
@@ -23,7 +24,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/board" element={<div>Board route placeholder</div>} />
+          <Route path="/board" element={<Board />} />
           <Route path="/applications" element={<div>Applications route placeholder</div>} />
           <Route path="/applications/:id" element={<div>Application details route placeholder</div>} />
           <Route path="/recommendations" element={<div>Recommendations route placeholder</div>} />

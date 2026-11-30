@@ -2,7 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createApplication } from '../../api/applications';
 import ApplicationForm from './ApplicationForm';
 
-export default function AddApplicationModal({ onClose, onCreated }) {
+export default function AddApplicationModal({
+  onClose,
+  onCreated,
+  initialStatus = 'WISHLIST',
+}) {
   const dialogRef = useRef(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState('');
@@ -83,6 +87,8 @@ export default function AddApplicationModal({ onClose, onCreated }) {
 
         <div className="p-5 sm:p-7">
           <ApplicationForm
+            key={initialStatus}
+            initialStatus={initialStatus}
             onSubmit={handleSubmit}
             onCancel={onClose}
             isSubmitting={isSubmitting}
