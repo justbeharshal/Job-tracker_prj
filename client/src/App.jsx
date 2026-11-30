@@ -23,6 +23,10 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/board" element={<div>Board route placeholder</div>} />
+          <Route path="/applications" element={<div>Applications route placeholder</div>} />
+          <Route path="/applications/:id" element={<div>Application details route placeholder</div>} />
+          <Route path="/recommendations" element={<div>Recommendations route placeholder</div>} />
         </Route>
       </Route>
 

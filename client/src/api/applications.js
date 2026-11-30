@@ -18,3 +18,51 @@ export async function createApplication(data) {
   const res = await api.post('/applications', data);
   return res.data.data;
 }
+
+/**
+ * Fetch one application by ID.
+ */
+export async function getApplicationById(id) {
+  const res = await api.get(`/applications/${id}`);
+  return res.data.data;
+}
+
+/**
+ * Update an application by ID.
+ */
+export async function updateApplication(id, data) {
+  const res = await api.put(`/applications/${id}`, data);
+  return res.data.data;
+}
+
+/**
+ * Update an application's status.
+ */
+export async function updateApplicationStatus(id, status) {
+  const res = await api.patch(`/applications/${id}/status`, { status });
+  return res.data.data;
+}
+
+/**
+ * Delete an application by ID.
+ */
+export async function deleteApplication(id) {
+  const res = await api.delete(`/applications/${id}`);
+  return res.data.data;
+}
+
+/**
+ * Add a note to an application.
+ */
+export async function addNote(id, content) {
+  const res = await api.post(`/applications/${id}/notes`, { content });
+  return res.data.data.note;
+}
+
+/**
+ * Delete a note by ID.
+ */
+export async function deleteNote(noteId) {
+  const res = await api.delete(`/notes/${noteId}`);
+  return res.data.data;
+}
