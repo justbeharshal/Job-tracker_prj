@@ -4,7 +4,8 @@ const noteController     = require('../controllers/notes');
 const authMiddleware     = require('../middleware/auth');
 const validate           = require('../middleware/validate');
 const {
-  applicationBodySchema,
+  applicationCreateSchema,
+  applicationUpdateSchema,
   statusPatchSchema,
   noteBodySchema,
   listQuerySchema,
@@ -19,13 +20,13 @@ router.use(authMiddleware);
 router.get('/',    validate(listQuerySchema, 'query'), appController.list);
 
 // POST /api/applications
-router.post('/',   validate(applicationBodySchema),    appController.create);
+router.post('/',   validate(applicationCreateSchema),  appController.create);
 
 // GET /api/applications/:id
 router.get('/:id', appController.getById);
 
 // PUT /api/applications/:id
-router.put('/:id', validate(applicationBodySchema),    appController.update);
+router.put('/:id', validate(applicationUpdateSchema),  appController.update);
 
 // PATCH /api/applications/:id/status
 router.patch('/:id/status', validate(statusPatchSchema), appController.updateStatus);

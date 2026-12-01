@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { getCalendarDate } = require('../utils/calendarDate');
 
 // ── Sort map ──────────────────────────────────────────────────────────────────
 const SORT_MAP = {
@@ -12,10 +13,10 @@ const SORT_MAP = {
  * List applications for a user with optional filtering, search, pagination.
  *
  * @param {number} userId
- * @param {{ status?, q?, page, limit, sort }} filters
+ * @param {{ status?, q?, filter?, page, limit, sort }} filters
  * @returns {{ applications: object[], pagination: object }}
  */
-async function list(userId, { status, q, page, limit, sort }) {
+async function list(userId, { status, q, filter, page, limit, sort }) {
   const offset = (page - 1) * limit;
   const orderBy = SORT_MAP[sort] || 'a.updated_at DESC';
 
@@ -32,6 +33,11 @@ async function list(userId, { status, q, page, limit, sort }) {
     conditions.push('(c.name LIKE ? OR a.role LIKE ?)');
     const like = `%${q}%`;
     params.push(like, like);
+  }
+
+  if (filter === 'upcoming-followups') {
+    conditions.push('a.follow_up_on IS NOT NULL AND a.follow_up_on >= ?');
+    params.push(getCalendarDate());
   }
 
   const where = conditions.join(' AND ');
@@ -100,7 +106,7 @@ async function getById(appId, userId) {
   );
 
   const [statusHistory] = await pool.query(
-    'SELECT id, from_status, to_status, changed_at FROM status_history WHERE application_id = ? ORDER BY changed_at DESC',
+    'SELECT id, from_status, to_status, changed_at FROM status_history WHERE application_id = ? ORDER BY changed_at ASC, id ASC',
     [appId]
   );
 
@@ -116,34 +122,46 @@ async function getById(appId, userId) {
  * @returns {object} created application
  */
 async function create(userId, body) {
-  const { company, role, location, jobUrl, salary, status, appliedOn, followUpOn } = body;
+  const {
+    company,
+    role,
+    location,
+    status = 'WISHLIST',
+    jobUrl,
+    salary,
+    appliedOn,
+    followUpOn,
+  } = body;
 
-  const companyId = await _lookupOrCreateCompany(userId, company);
+  const applicationId = await _withTransaction(async (connection) => {
+    const companyId = await _lookupOrCreateCompany(userId, company, connection);
 
-  const [result] = await pool.query(
-    `INSERT INTO applications
-       (user_id, company_id, role, location, status, salary, job_url, applied_on, follow_up_on)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      userId,
-      companyId,
-      role,
-      location   || null,
-      status     || 'WISHLIST',
-      salary     || null,
-      jobUrl     || null,
-      appliedOn  || null,
-      followUpOn || null,
-    ]
-  );
+    const [result] = await connection.query(
+      `INSERT INTO applications
+         (user_id, company_id, role, location, status, salary, job_url, applied_on, follow_up_on)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        companyId,
+        role,
+        location   || null,
+        status,
+        salary     || null,
+        jobUrl     || null,
+        appliedOn  || null,
+        followUpOn || null,
+      ]
+    );
 
-  // Write initial status_history row
-  await pool.query(
-    'INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, NULL, ?)',
-    [result.insertId, status || 'WISHLIST']
-  );
+    await connection.query(
+      'INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, NULL, ?)',
+      [result.insertId, status]
+    );
 
-  return getById(result.insertId, userId).then(({ application }) => application);
+    return result.insertId;
+  });
+
+  return getById(applicationId, userId).then(({ application }) => application);
 }
 
 /**
@@ -155,31 +173,39 @@ async function create(userId, body) {
  * @returns {object} updated application
  */
 async function update(appId, userId, body) {
-  // Confirm ownership
-  await _assertOwnership(appId, userId);
-
   const { company, role, location, jobUrl, salary, status, appliedOn, followUpOn } = body;
 
-  const companyId = await _lookupOrCreateCompany(userId, company);
+  await _withTransaction(async (connection) => {
+    const currentApplication = await _lockApplication(connection, appId, userId);
+    const nextStatus = status === undefined ? currentApplication.status : status;
+    const companyId = await _lookupOrCreateCompany(userId, company, connection);
 
-  await pool.query(
-    `UPDATE applications
-     SET company_id = ?, role = ?, location = ?, status = ?,
-         salary = ?, job_url = ?, applied_on = ?, follow_up_on = ?
-     WHERE id = ? AND user_id = ?`,
-    [
-      companyId,
-      role,
-      location   || null,
-      status     || 'WISHLIST',
-      salary     || null,
-      jobUrl     || null,
-      appliedOn  || null,
-      followUpOn || null,
-      appId,
-      userId,
-    ]
-  );
+    await connection.query(
+      `UPDATE applications
+       SET company_id = ?, role = ?, location = ?, status = ?,
+           salary = ?, job_url = ?, applied_on = ?, follow_up_on = ?
+       WHERE id = ? AND user_id = ?`,
+      [
+        companyId,
+        role,
+        location   || null,
+        nextStatus,
+        salary     || null,
+        jobUrl     || null,
+        appliedOn  || null,
+        followUpOn || null,
+        appId,
+        userId,
+      ]
+    );
+
+    if (nextStatus !== currentApplication.status) {
+      await connection.query(
+        'INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, ?, ?)',
+        [appId, currentApplication.status, nextStatus]
+      );
+    }
+  });
 
   return getById(appId, userId).then(({ application }) => application);
 }
@@ -193,35 +219,20 @@ async function update(appId, userId, body) {
  * @returns {object} updated application
  */
 async function updateStatus(appId, userId, newStatus) {
-  // Confirm ownership and get current status
-  const [rows] = await pool.query(
-    'SELECT status FROM applications WHERE id = ? AND user_id = ?',
-    [appId, userId]
-  );
+  await _withTransaction(async (connection) => {
+    const currentApplication = await _lockApplication(connection, appId, userId);
+    if (currentApplication.status === newStatus) return;
 
-  if (rows.length === 0) {
-    const err = new Error('Application not found');
-    err.statusCode = 404;
-    throw err;
-  }
+    await connection.query(
+      'UPDATE applications SET status = ? WHERE id = ? AND user_id = ?',
+      [newStatus, appId, userId]
+    );
 
-  const fromStatus = rows[0].status;
-
-  if (fromStatus === newStatus) {
-    // No change — return as-is
-    return getById(appId, userId).then(({ application }) => application);
-  }
-
-  await pool.query(
-    'UPDATE applications SET status = ? WHERE id = ? AND user_id = ?',
-    [newStatus, appId, userId]
-  );
-
-  // Always record the transition
-  await pool.query(
-    'INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, ?, ?)',
-    [appId, fromStatus, newStatus]
-  );
+    await connection.query(
+      'INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, ?, ?)',
+      [appId, currentApplication.status, newStatus]
+    );
+  });
 
   return getById(appId, userId).then(({ application }) => application);
 }
@@ -247,8 +258,8 @@ async function remove(appId, userId) {
  * Find an existing company for this user by name, or create it.
  * Returns the company id.
  */
-async function _lookupOrCreateCompany(userId, companyName) {
-  const [existing] = await pool.query(
+async function _lookupOrCreateCompany(userId, companyName, queryable = pool) {
+  const [existing] = await queryable.query(
     'SELECT id FROM companies WHERE user_id = ? AND name = ?',
     [userId, companyName]
   );
@@ -257,12 +268,58 @@ async function _lookupOrCreateCompany(userId, companyName) {
     return existing[0].id;
   }
 
-  const [result] = await pool.query(
+  const [result] = await queryable.query(
     'INSERT INTO companies (user_id, name) VALUES (?, ?)',
     [userId, companyName]
   );
 
   return result.insertId;
+}
+
+async function _lockApplication(connection, appId, userId) {
+  const [rows] = await connection.query(
+    'SELECT user_id, status FROM applications WHERE id = ? FOR UPDATE',
+    [appId]
+  );
+
+  if (rows.length === 0) {
+    const err = new Error('Application not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (rows[0].user_id !== userId) {
+    const err = new Error('You do not have permission to modify this application');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  return rows[0];
+}
+
+async function _withTransaction(work) {
+  const connection = await pool.getConnection();
+  let transactionStarted = false;
+
+  try {
+    await connection.beginTransaction();
+    transactionStarted = true;
+    const result = await work(connection);
+    await connection.commit();
+    transactionStarted = false;
+    return result;
+  } catch (err) {
+    if (transactionStarted) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        err.rollbackError = rollbackError;
+      }
+    }
+    throw err;
+  } finally {
+    connection.release();
+  }
 }
 
 /**

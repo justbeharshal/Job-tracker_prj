@@ -1,4 +1,9 @@
 import React, { useState } from 'react';
+import {
+  getNextCalendarDate,
+  getTodayCalendarDate,
+  validateApplicationDates,
+} from '../../utils/applicationDateValidation';
 
 const STATUSES = [
   { value: 'WISHLIST', label: 'Wishlist' },
@@ -23,19 +28,6 @@ function getInitialStatus(initialStatus) {
   return STATUSES.some((status) => status.value === initialStatus)
     ? initialStatus
     : 'WISHLIST';
-}
-
-function isValidCalendarDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
 }
 
 function validate(values) {
@@ -72,15 +64,7 @@ function validate(values) {
     errors.status = 'Select a valid application status.';
   }
 
-  if (values.appliedOn && !isValidCalendarDate(values.appliedOn)) {
-    errors.appliedOn = 'Enter a valid date in YYYY-MM-DD format.';
-  }
-
-  if (values.followUpOn && !isValidCalendarDate(values.followUpOn)) {
-    errors.followUpOn = 'Enter a valid date in YYYY-MM-DD format.';
-  }
-
-  return errors;
+  return { ...errors, ...validateApplicationDates(values) };
 }
 
 function Field({ id, label, required, error, children }) {
@@ -117,18 +101,30 @@ export default function ApplicationForm({
   isSubmitting,
   submissionError,
   onClearSubmissionError,
+  initialValues = INITIAL_VALUES,
   initialStatus = 'WISHLIST',
+  submitLabel = 'Add Application',
+  showStatus = true,
 }) {
   const [values, setValues] = useState(() => ({
     ...INITIAL_VALUES,
     status: getInitialStatus(initialStatus),
+    ...initialValues,
   }));
   const [errors, setErrors] = useState({});
+  const today = getTodayCalendarDate();
 
   function handleChange(event) {
     const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
+    const nextValues = { ...values, [name]: value };
+    setValues(nextValues);
     setErrors((current) => {
+      if (name === 'appliedOn' || name === 'followUpOn') {
+        const next = { ...current };
+        delete next.appliedOn;
+        delete next.followUpOn;
+        return { ...next, ...validateApplicationDates(nextValues, today) };
+      }
       if (!current[name]) return current;
       const next = { ...current };
       delete next[name];
@@ -272,30 +268,32 @@ export default function ApplicationForm({
           />
         </Field>
 
-        <Field
-          id="application-status"
-          label="Status"
-          required
-          error={errors.status}
-        >
-          <select
+        {showStatus && (
+          <Field
             id="application-status"
-            name="status"
-            value={values.status}
-            onChange={handleChange}
-            aria-invalid={Boolean(errors.status)}
-            aria-describedby={
-              errors.status ? 'application-status-error' : undefined
-            }
-            className={inputClassName}
+            label="Status"
+            required
+            error={errors.status}
           >
-            {STATUSES.map((status) => (
-              <option key={status.value} value={status.value}>
-                {status.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+            <select
+              id="application-status"
+              name="status"
+              value={values.status}
+              onChange={handleChange}
+              aria-invalid={Boolean(errors.status)}
+              aria-describedby={
+                errors.status ? 'application-status-error' : undefined
+              }
+              className={inputClassName}
+            >
+              {STATUSES.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         <Field
           id="application-applied-on"
@@ -306,6 +304,7 @@ export default function ApplicationForm({
             id="application-applied-on"
             name="appliedOn"
             type="date"
+            max={today}
             value={values.appliedOn}
             onChange={handleChange}
             aria-invalid={Boolean(errors.appliedOn)}
@@ -325,6 +324,7 @@ export default function ApplicationForm({
             id="application-follow-up-on"
             name="followUpOn"
             type="date"
+            min={getNextCalendarDate(values.appliedOn)}
             value={values.followUpOn}
             onChange={handleChange}
             aria-invalid={Boolean(errors.followUpOn)}
@@ -360,7 +360,7 @@ export default function ApplicationForm({
               Saving…
             </>
           ) : (
-            'Add Application'
+            submitLabel
           )}
         </button>
       </div>

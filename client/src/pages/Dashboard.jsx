@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getStats } from '../api/stats';
 import { getApplications } from '../api/applications';
@@ -75,7 +75,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-function SectionHeading({ icon, children, detail }) {
+function SectionHeading({ icon, children, detail, action }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -86,11 +86,14 @@ function SectionHeading({ icon, children, detail }) {
           {children}
         </h2>
       </div>
-      {detail && (
-        <span className="shrink-0 font-dm text-xs font-medium text-on-surface-variant">
-          {detail}
-        </span>
-      )}
+      <div className="flex shrink-0 items-center gap-3">
+        {detail && (
+          <span className="font-dm text-xs font-medium text-on-surface-variant">
+            {detail}
+          </span>
+        )}
+        {action}
+      </div>
     </div>
   );
 }
@@ -212,7 +215,7 @@ export default function Dashboard() {
           <div
             role="status"
             aria-live="polite"
-            className="flex items-center gap-3 rounded-2xl border-2 border-on-surface bg-success-container px-4 py-3 font-dm text-sm font-semibold text-on-success-container shadow-brutal-sm"
+            className="flex items-center gap-3 rounded-2xl border-2 border-on-surface bg-success-container px-4 py-2 font-dm text-sm font-semibold text-on-success-container shadow-brutal-sm"
           >
             <span className="material-symbols-outlined" aria-hidden="true">
               check_circle
@@ -309,8 +312,8 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <section id="applications" className="scroll-mt-24 rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-7">
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
+          <section id="applications" className="order-1 flex scroll-mt-24 flex-col rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6">
             <SectionHeading
               icon="work"
               detail={
@@ -334,33 +337,35 @@ export default function Dashboard() {
               ) : hasApplications ? (
                 <ul className="space-y-3">
                   {applications.map((application) => (
-                    <li
-                      key={application.id}
-                      className="flex flex-col gap-3 rounded-xl border-2 border-on-surface bg-surface-container-low p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
-                    >
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="material-symbols-outlined mt-0.5 text-primary-container">
-                          business_center
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="truncate font-space font-bold text-on-surface">
-                            {application.role}
-                          </h3>
-                          <p className="truncate font-dm text-sm text-on-surface-variant">
-                            {application.company}
-                          </p>
+                    <li key={application.id}>
+                      <Link
+                        to={`/applications/${application.id}`}
+                        className="flex flex-col gap-3 rounded-xl border-2 border-on-surface bg-surface-container-low p-3 transition-colors hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+                      >
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="material-symbols-outlined mt-0.5 text-primary-container">
+                            business_center
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="truncate font-space font-bold text-on-surface">
+                              {application.role}
+                            </h3>
+                            <p className="truncate font-dm text-sm text-on-surface-variant">
+                              {application.company}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
-                        <span
-                          className={`rounded-full px-3 py-1 font-dm text-xs font-bold ${STATUS_STYLES[application.status] || 'bg-surface-container-high text-on-surface-variant'}`}
-                        >
-                          {formatStatus(application.status)}
-                        </span>
-                        <span className="font-dm text-xs text-on-surface-variant">
-                          Updated {formatDate(application.updated_at)}
-                        </span>
-                      </div>
+                        <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
+                          <span
+                            className={`rounded-full px-3 py-1 font-dm text-xs font-bold ${STATUS_STYLES[application.status] || 'bg-surface-container-high text-on-surface-variant'}`}
+                          >
+                            {formatStatus(application.status)}
+                          </span>
+                          <span className="font-dm text-xs text-on-surface-variant">
+                            Updated {formatDate(application.updated_at)}
+                          </span>
+                        </div>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -372,13 +377,24 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <section className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-5">
+          <section className="order-3 flex scroll-mt-24 flex-col rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6 lg:col-span-2">
             <SectionHeading
               icon="event_upcoming"
               detail={
                 !loading && stats
                   ? `${stats.upcomingFollowUps.length} upcoming`
                   : undefined
+              }
+              action={
+                <Link
+                  to="/applications?filter=upcoming-followups"
+                  className="inline-flex items-center gap-1 rounded-lg border-2 border-on-surface bg-surface-container-lowest px-2.5 py-1.5 font-space text-xs font-bold text-on-surface shadow-brutal-sm transition-all hover:-translate-y-0.5 hover:bg-primary-fixed"
+                >
+                  See all
+                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </Link>
               }
             >
               Upcoming Follow-ups
@@ -395,32 +411,37 @@ export default function Dashboard() {
                 </div>
               ) : stats?.upcomingFollowUps.length ? (
                 <ul className="space-y-3">
-                  {stats.upcomingFollowUps.map((followUp) => (
-                    <li
-                      key={followUp.id}
-                      className="rounded-xl border-2 border-on-surface bg-surface-container-low p-4"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="flex min-w-0 items-center gap-2 font-dm text-xs font-bold uppercase tracking-wide text-primary">
-                          <span className="material-symbols-outlined text-base">
-                            calendar_month
+                  {stats.upcomingFollowUps.slice(0, 5).map((followUp) => (
+                    <li key={followUp.id}>
+                      <Link
+                        to={`/applications/${followUp.id}`}
+                        className="block rounded-xl border-2 border-on-surface bg-surface-container-low p-3 transition-colors hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex min-w-0 items-center gap-2 font-dm text-xs font-bold text-primary">
+                            <span className="material-symbols-outlined text-base">
+                              calendar_month
+                            </span>
+                            <span className="truncate tabular-nums">
+                              {formatDate(followUp.follow_up_on)}
+                            </span>
                           </span>
-                          <span className="truncate">
-                            {formatDate(followUp.follow_up_on)}
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 font-dm text-[11px] font-bold ${STATUS_STYLES[followUp.status] || 'bg-surface-container-high text-on-surface-variant'}`}
+                          >
+                            {formatStatus(followUp.status)}
                           </span>
-                        </span>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 font-dm text-[11px] font-bold ${STATUS_STYLES[followUp.status] || 'bg-surface-container-high text-on-surface-variant'}`}
+                        </div>
+                        <p
+                          className="mt-2 truncate font-space text-sm font-bold text-on-surface"
+                          title={`${followUp.role} · ${followUp.company}`}
                         >
-                          {formatStatus(followUp.status)}
-                        </span>
-                      </div>
-                      <h3 className="mt-3 truncate font-space font-bold text-on-surface">
-                        {followUp.role}
-                      </h3>
-                      <p className="mt-1 truncate font-dm text-sm text-on-surface-variant">
-                        {followUp.company}
-                      </p>
+                          {followUp.role}
+                          <span className="font-dm font-normal text-on-surface-variant">
+                            {' '}· {followUp.company}
+                          </span>
+                        </p>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -431,66 +452,82 @@ export default function Dashboard() {
               )}
             </div>
           </section>
-        </div>
 
-        <section className="rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6">
-          <SectionHeading
-            icon="history"
-            detail={
-              !loading && stats
-                ? `${stats.recentActivity.length} recent updates`
-                : undefined
-            }
-          >
-            Recent Activity
-          </SectionHeading>
-          <div className="mt-5">
-            {loading ? (
-              <div className="space-y-3" aria-label="Loading recent activity">
-                {[0, 1, 2].map((item) => (
-                  <div
-                    key={item}
-                    className="h-14 animate-pulse rounded-xl bg-surface-container-low"
-                  />
-                ))}
-              </div>
-            ) : stats?.recentActivity.length ? (
-              <ul className="divide-y-2 divide-surface-container">
-                {stats.recentActivity.map((activity) => (
-                  <li
-                    key={activity.id}
-                    className="flex items-start gap-3 py-4 first:pt-0 last:pb-0 sm:items-center"
+          <section className="order-2 flex max-h-[34rem] min-h-0 flex-col rounded-2xl border-2 border-on-surface bg-surface-container-lowest p-4 shadow-brutal sm:p-6">
+            <SectionHeading
+              icon="history"
+            >
+              Recent Activity
+            </SectionHeading>
+            <div className="mt-5 flex min-h-0 flex-1 flex-col">
+              {loading ? (
+                <div className="space-y-3" aria-label="Loading recent activity">
+                  {[0, 1, 2].map((item) => (
+                    <div
+                      key={item}
+                      className="h-14 animate-pulse rounded-xl bg-surface-container-low"
+                    />
+                  ))}
+                </div>
+              ) : stats?.recentActivity.length ? (
+                <>
+                  <ul
+                    aria-label="Recent activity in the past 24 hours"
+                    tabIndex={0}
+                    className="min-h-0 flex-1 divide-y-2 divide-surface-container overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
                   >
-                    <span className="material-symbols-outlined mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-on-primary-fixed-variant sm:mt-0">
-                      {activity.from_status ? 'sync_alt' : 'add_circle'}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-dm text-sm text-on-surface">
-                        <span className="font-bold">{activity.company}</span>
-                        <span className="text-on-surface-variant">
-                          {' '}
-                          · {activity.role}
-                        </span>
-                      </p>
-                      <p className="mt-1 font-dm text-xs text-on-surface-variant">
-                        {activity.from_status
-                          ? `${formatStatus(activity.from_status)} → ${formatStatus(activity.to_status)}`
-                          : `Added as ${formatStatus(activity.to_status)}`}
-                      </p>
-                    </div>
-                    <time className="shrink-0 pt-0.5 font-dm text-xs text-on-surface-variant sm:pt-0">
-                      {formatDate(activity.changed_at)}
-                    </time>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState icon="history_toggle_off">
-                No activity to show yet. Updates to your applications will appear here.
-              </EmptyState>
-            )}
-          </div>
-        </section>
+                    {stats.recentActivity.map((activity) => {
+                      const activityContent = (
+                        <>
+                          <span className="material-symbols-outlined mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-on-primary-fixed-variant sm:mt-0">
+                            {activity.from_status ? 'sync_alt' : 'add_circle'}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-dm text-sm text-on-surface">
+                              <span className="font-bold">{activity.company}</span>
+                              <span className="text-on-surface-variant">
+                                {' '}
+                                · {activity.role}
+                              </span>
+                            </p>
+                            <p className="mt-1 font-dm text-xs text-on-surface-variant">
+                              {activity.from_status
+                                ? `${formatStatus(activity.from_status)} → ${formatStatus(activity.to_status)}`
+                                : `Added as ${formatStatus(activity.to_status)}`}
+                            </p>
+                          </div>
+                          <time className="shrink-0 pt-0.5 font-dm text-xs text-on-surface-variant sm:pt-0">
+                            {formatDate(activity.changed_at)}
+                          </time>
+                        </>
+                      );
+
+                      return (
+                        <li key={activity.id}>
+                          <div className="flex items-start gap-3 py-4 sm:items-center">
+                            {activityContent}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {stats.recentActivity.length > 5 && (
+                    <p className="mt-2 flex shrink-0 items-center justify-center gap-1 rounded-lg bg-surface-container-low py-1.5 font-dm text-xs font-semibold text-on-surface-variant">
+                      Scroll to see all {stats.recentActivity.length} activities
+                      <span className="material-symbols-outlined text-base" aria-hidden="true">
+                        unfold_more
+                      </span>
+                    </p>
+                  )}
+                </>
+              ) : (
+                <EmptyState icon="history_toggle_off">
+                  No activity to show yet. Updates to your applications will appear here.
+                </EmptyState>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
 
       {isAddApplicationOpen && (

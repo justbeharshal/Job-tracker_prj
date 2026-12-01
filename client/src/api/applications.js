@@ -2,10 +2,11 @@ import api from './axios';
 
 /**
  * Fetch applications for the authenticated user.
- * @param {{ page?: number, limit?: number, status?: string, q?: string, sort?: string }} params
+ * @param {{ page?: number, limit?: number, status?: string, q?: string, sort?: string, filter?: string }} params
+ * @param {{ signal?: AbortSignal }} [config]
  */
-export async function getApplications(params = {}) {
-  const res = await api.get('/applications', { params });
+export async function getApplications(params = {}, config = {}) {
+  const res = await api.get('/applications', { params, signal: config.signal });
   return res.data.data;
 }
 
