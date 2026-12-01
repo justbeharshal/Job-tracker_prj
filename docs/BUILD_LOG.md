@@ -73,3 +73,19 @@ Copy this block for each day.
   - Deployment and production environment/CORS verification.
 
 - Post link:
+
+> The Day 4 remaining items above describe the project at that time. The Applications module and date-validation work was completed later, as recorded below; deployment remains pending.
+
+## Applications module and date validation — 1 December 2026
+
+- Completed the Applications list with debounced company/role search, stage filtering, sorting, pagination, and create/edit/delete actions.
+- Completed application detail, status updates and complete status history, notes, and dashboard links.
+- Added upcoming-follow-up filtering and date validation in the shared Add/Edit form and backend request validation.
+- Made Dashboard upcoming follow-ups use the same definition as the Applications filter: a non-NULL date today or later in the Asia/Kolkata calendar.
+- Automated verification run locally:
+  - From `server/`: `npm test` — 18 tests passed.
+  - From `client/`: `node --test test/*.test.js` — 7 tests passed.
+  - From `client/`: `npm run build` — passed.
+  - `git diff --check` — passed after removing the reported trailing whitespace.
+- The project owner reports that checklist items 1–10 were manually verified; this is recorded separately in `docs/TEST_CHECKLIST.md`. The automated tests are not live database or browser end-to-end tests.
+- Production deployment, live URL verification, and live database testing remain pending.

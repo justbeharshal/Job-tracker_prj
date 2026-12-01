@@ -1,16 +1,19 @@
 const { pool } = require('../config/db');
+const { getCalendarDate } = require('../utils/calendarDate');
 
 /**
  * Returns full stats for the authenticated user:
  * - countsByStatus: { WISHLIST: n, APPLIED: n, ... }
  * - total: total application count
- * - recentActivity: last 10 status changes across all their applications
- * - upcomingFollowUps: applications with follow_up_on in the next 7 days
+ * - recentActivity: all status changes from the past 24 hours
+ * - upcomingFollowUps: applications with follow_up_on today or later
+ *   using the Asia/Kolkata calendar date
  *
  * @param {number} userId
  * @returns {object}
  */
 async function getStats(userId) {
+  const today = getCalendarDate();
   // 1. Counts per status (run in parallel with others)
   const [countRows, recentRows, followUpRows] = await Promise.all([
     pool.query(
@@ -28,8 +31,9 @@ async function getStats(userId) {
        JOIN applications a ON sh.application_id = a.id
        JOIN companies    c ON a.company_id = c.id
        WHERE a.user_id = ?
+         AND sh.changed_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR
        ORDER BY sh.changed_at DESC
-       LIMIT 10`,
+       `,
       [userId]
     ),
     pool.query(
@@ -38,9 +42,10 @@ async function getStats(userId) {
        FROM applications a
        JOIN companies c ON a.company_id = c.id
        WHERE a.user_id = ?
-         AND a.follow_up_on BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+         AND a.follow_up_on IS NOT NULL
+         AND a.follow_up_on >= ?
        ORDER BY a.follow_up_on ASC`,
-      [userId]
+      [userId, today]
     ),
   ]);
 

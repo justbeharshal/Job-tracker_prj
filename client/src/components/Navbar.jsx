@@ -32,9 +32,7 @@ export default function Navbar() {
   const links = [
     { label: 'Dashboard', to: '/dashboard', icon: 'space_dashboard', active: location.pathname === '/dashboard' && !location.hash },
     { label: 'Board', to: '/board', icon: 'view_kanban', active: location.pathname === '/board' },
-    { label: 'Applications', to: '/applications', icon: 'work', active: location.pathname === '/applications' || location.pathname.startsWith('/applications/') },
-    { label: 'Analytics', to: '/dashboard#analytics', icon: 'monitoring', active: location.hash === '#analytics' },
-    { label: 'Profile', to: '/profile', icon: 'person', active: location.pathname === '/profile' },
+    { label: 'Applications', to: '/applications', icon: 'work', active: location.pathname === '/applications' || location.pathname.startsWith('/applications/') }
   ];
 
   return (
@@ -63,15 +61,6 @@ export default function Navbar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={openAddApplication}
-            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-on-surface bg-primary-container px-2.5 py-2 font-space text-xs font-bold text-on-primary shadow-brutal-sm transition-all hover:-translate-y-0.5 hover:shadow-brutal sm:gap-2 sm:px-3.5 sm:text-sm"
-          >
-            <span className="material-symbols-outlined text-base">add</span>
-            <span className="hidden sm:inline">Add Application</span>
-            <span className="sm:hidden">Add</span>
-          </button>
           <Link
             to="/profile"
             aria-label="Open profile settings"
@@ -114,7 +103,7 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <button type="button" onClick={logout} className="col-span-2 rounded-xl border-2 border-on-surface bg-surface-container-lowest px-3 py-2.5 text-left font-dm text-sm font-bold shadow-brutal-sm sm:col-span-4">
+            <button type="button" onClick={logout} className="col-span-2 rounded-xl border-2 border-on-surface bg-surface-container-lowest px-3 py-2.5 text-left font-dm text-xs font-bold shadow-brutal-sm sm:col-span-4">
               Log out
             </button>
           </div>

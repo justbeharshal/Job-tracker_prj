@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { getCalendarDate } = require('../utils/calendarDate');
 
 const VALID_STATUSES = ['WISHLIST', 'APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED'];
 
@@ -21,19 +22,22 @@ function isRealCalendarDate(value) {
   );
 }
 
-const dateField = () =>
+const dateField = ({ cannotBeFuture = false } = {}) =>
   Joi.string()
     .trim()
-    .custom((value, helpers) =>
-      DATE_PATTERN.test(value) && isRealCalendarDate(value)
-        ? value
-        : helpers.message('Date must be a valid calendar date in YYYY-MM-DD format')
-    )
+    .custom((value, helpers) => {
+      if (!DATE_PATTERN.test(value) || !isRealCalendarDate(value)) {
+        return helpers.message('Date must be a valid calendar date in YYYY-MM-DD format');
+      }
+      if (cannotBeFuture && value > getCalendarDate()) {
+        return helpers.message('Applied date cannot be in the future.');
+      }
+      return value;
+    })
     .allow('', null)
     .optional();
 
-// ── Create / Update application ───────────────────────────────────────────────
-const applicationBodySchema = Joi.object({
+const applicationFields = {
   company:    Joi.string().trim().min(1).max(150).required().messages({
     'any.required': 'Company name is required',
   }),
@@ -45,10 +49,35 @@ const applicationBodySchema = Joi.object({
     'string.uri': 'Job URL must be a valid URL',
   }),
   salary:     Joi.string().trim().max(50).allow('', null).optional(),
-  status:     Joi.string().valid(...VALID_STATUSES).default('WISHLIST'),
-  appliedOn:  dateField(),
+  appliedOn:  dateField({ cannotBeFuture: true }),
   followUpOn: dateField(),
-});
+};
+
+function withDateRelationship(schema) {
+  return schema.custom((values, helpers) => {
+    const appliedOn = values.appliedOn || '';
+    const followUpOn = values.followUpOn || '';
+    if (
+      followUpOn &&
+      (!DATE_PATTERN.test(appliedOn) ||
+        !isRealCalendarDate(appliedOn) ||
+        followUpOn <= appliedOn)
+    ) {
+      return helpers.message('Follow-up date must be after the applied date.');
+    }
+    return values;
+  });
+}
+
+const applicationCreateSchema = withDateRelationship(Joi.object({
+  ...applicationFields,
+  status: Joi.string().valid(...VALID_STATUSES).default('WISHLIST'),
+}));
+
+const applicationUpdateSchema = withDateRelationship(Joi.object({
+  ...applicationFields,
+  status: Joi.string().valid(...VALID_STATUSES).optional(),
+}));
 
 // ── Status-only patch ─────────────────────────────────────────────────────────
 const statusPatchSchema = Joi.object({
@@ -70,13 +99,15 @@ const noteBodySchema = Joi.object({
 const listQuerySchema = Joi.object({
   status: Joi.string().valid(...VALID_STATUSES).optional(),
   q:      Joi.string().trim().max(200).optional(),
+  filter: Joi.string().valid('upcoming-followups').optional(),
   page:   Joi.number().integer().min(1).default(1),
   limit:  Joi.number().integer().min(1).max(100).default(10),
   sort:   Joi.string().valid(...VALID_SORTS).default('updated_at_desc'),
 });
 
 module.exports = {
-  applicationBodySchema,
+  applicationCreateSchema,
+  applicationUpdateSchema,
   statusPatchSchema,
   noteBodySchema,
   listQuerySchema,

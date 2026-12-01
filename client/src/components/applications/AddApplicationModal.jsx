@@ -88,7 +88,7 @@ export default function AddApplicationModal({
         <div className="p-5 sm:p-7">
           <ApplicationForm
             key={initialStatus}
-            initialStatus={initialStatus}
+            initialValues={{ status: initialStatus }}
             onSubmit={handleSubmit}
             onCancel={onClose}
             isSubmitting={isSubmitting}
