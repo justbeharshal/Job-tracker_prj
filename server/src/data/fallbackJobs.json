@@ -1,0 +1,202 @@
+[
+  {
+    "externalId": "fallback-fe-001",
+    "company": "Vercel",
+    "role": "Frontend Developer",
+    "location": "Remote",
+    "salary": "$120k–$160k",
+    "jobUrl": "https://vercel.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-10"
+  },
+  {
+    "externalId": "fallback-fe-002",
+    "company": "Netlify",
+    "role": "Frontend Engineer",
+    "location": "Remote",
+    "salary": "$115k–$155k",
+    "jobUrl": "https://www.netlify.com/careers/",
+    "source": "curated",
+    "postedAt": "2026-11-12"
+  },
+  {
+    "externalId": "fallback-be-001",
+    "company": "PlanetScale",
+    "role": "Backend Developer",
+    "location": "Remote",
+    "salary": "$130k–$170k",
+    "jobUrl": "https://planetscale.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-08"
+  },
+  {
+    "externalId": "fallback-be-002",
+    "company": "Railway",
+    "role": "Backend Engineer",
+    "location": "Remote",
+    "salary": "$125k–$165k",
+    "jobUrl": "https://railway.app/careers",
+    "source": "curated",
+    "postedAt": "2026-11-14"
+  },
+  {
+    "externalId": "fallback-fs-001",
+    "company": "Linear",
+    "role": "Full Stack Developer",
+    "location": "Remote",
+    "salary": "$140k–$180k",
+    "jobUrl": "https://linear.app/careers",
+    "source": "curated",
+    "postedAt": "2026-11-11"
+  },
+  {
+    "externalId": "fallback-fs-002",
+    "company": "Loom",
+    "role": "Full Stack Engineer",
+    "location": "San Francisco, CA",
+    "salary": "$135k–$175k",
+    "jobUrl": "https://www.loom.com/jobs",
+    "source": "curated",
+    "postedAt": "2026-11-09"
+  },
+  {
+    "externalId": "fallback-se-001",
+    "company": "Figma",
+    "role": "Software Engineer",
+    "location": "San Francisco, CA",
+    "salary": "$150k–$200k",
+    "jobUrl": "https://www.figma.com/careers/",
+    "source": "curated",
+    "postedAt": "2026-11-13"
+  },
+  {
+    "externalId": "fallback-se-002",
+    "company": "Notion",
+    "role": "Software Engineer",
+    "location": "New York, NY",
+    "salary": "$145k–$195k",
+    "jobUrl": "https://www.notion.so/careers",
+    "source": "curated",
+    "postedAt": "2026-11-07"
+  },
+  {
+    "externalId": "fallback-da-001",
+    "company": "Mixpanel",
+    "role": "Data Analyst",
+    "location": "Remote",
+    "salary": "$100k–$135k",
+    "jobUrl": "https://mixpanel.com/jobs/",
+    "source": "curated",
+    "postedAt": "2026-11-15"
+  },
+  {
+    "externalId": "fallback-da-002",
+    "company": "Amplitude",
+    "role": "Data Analyst",
+    "location": "San Francisco, CA",
+    "salary": "$105k–$140k",
+    "jobUrl": "https://amplitude.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-06"
+  },
+  {
+    "externalId": "fallback-do-001",
+    "company": "Fly.io",
+    "role": "DevOps Engineer",
+    "location": "Remote",
+    "salary": "$130k–$170k",
+    "jobUrl": "https://fly.io/jobs",
+    "source": "curated",
+    "postedAt": "2026-11-10"
+  },
+  {
+    "externalId": "fallback-do-002",
+    "company": "Render",
+    "role": "DevOps Engineer",
+    "location": "Remote",
+    "salary": "$125k–$165k",
+    "jobUrl": "https://render.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-13"
+  },
+  {
+    "externalId": "fallback-ux-001",
+    "company": "Framer",
+    "role": "UI/UX Designer",
+    "location": "Remote",
+    "salary": "$95k–$130k",
+    "jobUrl": "https://www.framer.com/careers/",
+    "source": "curated",
+    "postedAt": "2026-11-11"
+  },
+  {
+    "externalId": "fallback-ux-002",
+    "company": "Webflow",
+    "role": "Product Designer",
+    "location": "Remote",
+    "salary": "$100k–$140k",
+    "jobUrl": "https://webflow.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-09"
+  },
+  {
+    "externalId": "fallback-pm-001",
+    "company": "Cron",
+    "role": "Product Manager",
+    "location": "Remote",
+    "salary": "$130k–$170k",
+    "jobUrl": "https://cron.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-08"
+  },
+  {
+    "externalId": "fallback-pm-002",
+    "company": "Superlist",
+    "role": "Product Manager",
+    "location": "Berlin, Germany",
+    "salary": "€90k–€120k",
+    "jobUrl": "https://www.superlist.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-12"
+  },
+  {
+    "externalId": "fallback-fe-003",
+    "company": "Supabase",
+    "role": "Frontend Developer",
+    "location": "Remote",
+    "salary": "$110k–$150k",
+    "jobUrl": "https://supabase.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-14"
+  },
+  {
+    "externalId": "fallback-se-003",
+    "company": "Resend",
+    "role": "Software Engineer",
+    "location": "Remote",
+    "salary": "$120k–$160k",
+    "jobUrl": "https://resend.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-15"
+  },
+  {
+    "externalId": "fallback-fs-003",
+    "company": "Cal.com",
+    "role": "Full Stack Developer",
+    "location": "Remote",
+    "salary": null,
+    "jobUrl": "https://cal.com/careers",
+    "source": "curated",
+    "postedAt": "2026-11-07"
+  },
+  {
+    "externalId": "fallback-be-003",
+    "company": "Neon",
+    "role": "Backend Developer",
+    "location": "Remote",
+    "salary": "$125k–$165k",
+    "jobUrl": "https://neon.tech/careers",
+    "source": "curated",
+    "postedAt": "2026-11-13"
+  }
+]

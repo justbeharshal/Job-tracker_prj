@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS user_cv_profiles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  file_name VARCHAR(255) NULL,
+  keywords_json JSON NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_user_cv_user (user_id),
+  CONSTRAINT fk_user_cv_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)
