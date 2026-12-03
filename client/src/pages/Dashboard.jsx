@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { getStats } from "../api/stats";
 import { getApplications } from "../api/applications";
 import { getRecommendations } from "../api/recommendations";
+import SuccessAlert from "../components/SuccessAlert";
 import AddApplicationModal from "../components/applications/AddApplicationModal";
 
 const STAT_CARDS = [
@@ -199,6 +200,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [isAddApplicationOpen, setIsAddApplicationOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const [successRevision, setSuccessRevision] = useState(0);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -237,6 +239,7 @@ export default function Dashboard() {
   const handleApplicationCreated = useCallback(() => {
     setIsAddApplicationOpen(false);
     setSuccessMessage("Application added successfully.");
+    setSuccessRevision((revision) => revision + 1);
     loadDashboard();
   }, [loadDashboard]);
 
@@ -295,18 +298,11 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {successMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-center gap-3 rounded-2xl border-2 border-on-surface bg-success-container px-4 py-2 font-dm text-sm font-semibold text-on-success-container shadow-brutal-sm"
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              check_circle
-            </span>
-            {successMessage}
-          </div>
-        )}
+        <SuccessAlert
+          message={successMessage}
+          resetKey={successRevision}
+          onDismiss={() => setSuccessMessage("")}
+        />
 
         {error ? (
           <section
@@ -399,6 +395,8 @@ export default function Dashboard() {
                 })}
           </div>
         </section>
+
+        <RecommendationsPreview />
 
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
           <section
@@ -631,7 +629,6 @@ export default function Dashboard() {
             </div>
           </section>
         </div>
-        <RecommendationsPreview />
       </div>
 
       {isAddApplicationOpen && (

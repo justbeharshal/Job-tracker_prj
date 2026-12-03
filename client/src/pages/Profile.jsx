@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { changePassword, deleteAccount, updateProfile } from '../api/auth';
 import Modal from '../components/Modal';
+import SuccessAlert from '../components/SuccessAlert';
 
 function getInitials(name = '') {
   return name
@@ -41,6 +42,7 @@ export default function Profile() {
   const [form, setForm] = useState({ name: user?.name || '', email: user?.email || '' });
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [noticeRevision, setNoticeRevision] = useState(0);
   const [saving, setSaving] = useState(false);
   const [passwordDialog, setPasswordDialog] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
@@ -59,6 +61,11 @@ export default function Profile() {
 
   const isDirty = form.name !== (user?.name || '') || form.email !== (user?.email || '');
 
+  function showNotice(message) {
+    setNotice(message);
+    setNoticeRevision((revision) => revision + 1);
+  }
+
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
     setError('');
@@ -73,7 +80,7 @@ export default function Profile() {
     try {
       const updatedUser = await updateProfile(form);
       updateUser(updatedUser);
-      setNotice('Your profile details have been saved.');
+      showNotice('Your profile details have been saved.');
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to save profile changes. Please try again.');
     } finally {
@@ -90,6 +97,7 @@ export default function Profile() {
   async function submitPasswordChange(event) {
     event.preventDefault();
     setActionError('');
+    setNotice('');
     if (passwordForm.password === passwordForm.currentPassword) {
       setActionError("New password can't be the same as your current password.");
       return;
@@ -107,7 +115,7 @@ export default function Profile() {
       });
       setPasswordDialog(false);
       setPasswordForm({ currentPassword: '', password: '', confirmPassword: '' });
-      setNotice('Your password has been changed.');
+      showNotice('Your password has been changed.');
     } catch (requestError) {
       setActionError(requestError.response?.data?.message || 'Unable to change your password. Please try again.');
     } finally {
@@ -169,14 +177,21 @@ export default function Profile() {
         </div>
       </div>
 
-      {(error || notice) && (
+      {error ? (
         <div
-          role={error ? 'alert' : 'status'}
-          className={`mb-5 flex items-center gap-2 rounded-xl border-2 border-on-surface px-4 py-3 font-dm text-sm shadow-brutal-sm animate-fade-in ${error ? 'bg-error-container text-on-error-container' : 'bg-success-container text-on-success-container'}`}
+          role="alert"
+          className="mb-5 flex items-center gap-2 rounded-xl border-2 border-on-surface bg-error-container px-4 py-3 font-dm text-sm text-on-error-container shadow-brutal-sm animate-fade-in"
         >
-          <span className="material-symbols-outlined">{error ? 'error' : 'check_circle'}</span>
-          {error || notice}
+          <span className="material-symbols-outlined">error</span>
+          {error}
         </div>
+      ) : (
+        <SuccessAlert
+          message={notice}
+          resetKey={noticeRevision}
+          onDismiss={() => setNotice('')}
+          className="mb-5 animate-fade-in"
+        />
       )}
 
       <div className="grid items-start gap-5 lg:grid-cols-12">
