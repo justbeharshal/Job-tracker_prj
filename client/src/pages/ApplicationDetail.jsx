@@ -7,6 +7,7 @@ import {
   getApplicationById,
   updateApplicationStatus,
 } from '../api/applications';
+import SuccessAlert from '../components/SuccessAlert';
 import EditApplicationModal from '../components/applications/EditApplicationModal';
 import Modal from '../components/Modal';
 import { formatStatusHistoryTimestamp } from '../utils/dateTime';
@@ -174,20 +175,6 @@ export default function ApplicationDetail() {
   const [noteToDelete, setNoteToDelete] = useState(null);
   const [isDeletingNote, setIsDeletingNote] = useState(false);
   const [deleteNoteError, setDeleteNoteError] = useState('');
-
-  useEffect(() => {
-    if (!statusNotice) return undefined;
-
-    const timeoutId = window.setTimeout(() => setStatusNotice(''), 5000);
-    return () => window.clearTimeout(timeoutId);
-  }, [statusNotice]);
-
-  useEffect(() => {
-    if (!notesSuccess) return undefined;
-
-    const timeoutId = window.setTimeout(() => setNotesSuccess(''), 5000);
-    return () => window.clearTimeout(timeoutId);
-  }, [notesSuccess]);
 
   useEffect(() => {
     setNoteContent('');
@@ -595,28 +582,18 @@ export default function ApplicationDetail() {
               </div>
             </section>
 
-            {(statusError || statusNotice) && (
+            {statusError ? (
               <div
-                role={statusError ? 'alert' : 'status'}
-                className={`flex items-center justify-between gap-3 rounded-xl border-2 border-on-surface px-4 py-2 font-dm text-sm ${statusError
-                    ? 'bg-error-container text-on-error-container'
-                    : 'bg-success-container text-on-success-container'
-                  }`}
+                role="alert"
+                className="flex items-center justify-between gap-3 rounded-xl border-2 border-on-surface bg-error-container px-4 py-2 font-dm text-sm text-on-error-container"
               >
-                <span>{statusError || statusNotice}</span>
-                {statusNotice && (
-                  <button
-                    type="button"
-                    aria-label="Dismiss success message"
-                    onClick={() => setStatusNotice('')}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-on-surface bg-surface-container-lowest text-on-surface transition-colors hover:bg-surface-container-high"
-                  >
-                    <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                      close
-                    </span>
-                  </button>
-                )}
+                <span>{statusError}</span>
               </div>
+            ) : (
+              <SuccessAlert
+                message={statusNotice}
+                onDismiss={() => setStatusNotice('')}
+              />
             )}
 
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
@@ -720,24 +697,10 @@ export default function ApplicationDetail() {
                     </span>
                   </div>
 
-                  {notesSuccess && (
-                    <div
-                      role="status"
-                      className="flex items-center justify-between gap-3 rounded-xl border-2 border-on-surface bg-success-container px-4 py-2 font-dm text-sm text-on-success-container"
-                    >
-                      <span>{notesSuccess}</span>
-                      <button
-                        type="button"
-                        aria-label="Dismiss note success message"
-                        onClick={() => setNotesSuccess('')}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-on-surface bg-surface-container-lowest text-on-surface transition-colors hover:bg-surface-container-high"
-                      >
-                        <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                          close
-                        </span>
-                      </button>
-                    </div>
-                  )}
+                  <SuccessAlert
+                    message={notesSuccess}
+                    onDismiss={() => setNotesSuccess('')}
+                  />
 
                   <form onSubmit={handleAddNote} className="flex flex-col gap-3">
                     <label className="sr-only" htmlFor="application-note">

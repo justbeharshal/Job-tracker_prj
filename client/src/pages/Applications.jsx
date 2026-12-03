@@ -4,11 +4,13 @@ import {
   deleteApplication,
   getApplications,
 } from '../api/applications';
+import SuccessAlert from '../components/SuccessAlert';
 import AddApplicationModal from '../components/applications/AddApplicationModal';
 import EditApplicationModal from '../components/applications/EditApplicationModal';
 import Modal from '../components/Modal';
 
 const PAGE_SIZE = 10;
+const DEFAULT_SORT = 'updated_at_desc';
 
 const STATUSES = [
   { value: 'WISHLIST', label: 'Wishlist' },
@@ -131,7 +133,7 @@ export default function Applications() {
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [status, setStatus] = useState('');
-  const [sort, setSort] = useState('updated_at_desc');
+  const [sort, setSort] = useState(DEFAULT_SORT);
   const [page, setPage] = useState(1);
   const [applications, setApplications] = useState([]);
   const [pagination, setPagination] = useState({
@@ -144,6 +146,7 @@ export default function Applications() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [successRevision, setSuccessRevision] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingApplication, setEditingApplication] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -227,12 +230,14 @@ export default function Applications() {
     setIsAddOpen(false);
     setPage(1);
     setSuccessMessage('Application added successfully.');
+    setSuccessRevision((revision) => revision + 1);
     refreshList();
   }
 
   function handleUpdated() {
     setEditingApplication(null);
     setSuccessMessage('Application updated successfully.');
+    setSuccessRevision((revision) => revision + 1);
     refreshList();
   }
 
@@ -255,6 +260,7 @@ export default function Applications() {
     setSearchInput('');
     setSearchQuery('');
     setStatus('');
+    setSort(DEFAULT_SORT);
     clearUpcomingFilter();
   }
 
@@ -270,6 +276,7 @@ export default function Applications() {
         page > 1 && applications.length === 1;
       setDeleteTarget(null);
       setSuccessMessage('Application deleted successfully.');
+      setSuccessRevision((revision) => revision + 1);
       if (shouldGoToPreviousPage) setPage((currentPage) => currentPage - 1);
       refreshList();
     } catch (requestError) {
@@ -290,6 +297,10 @@ export default function Applications() {
   }
 
   const hasFilters = Boolean(searchQuery || status || showUpcomingOnly);
+  const hasCustomControls =
+    Boolean(searchInput || searchQuery || status || showUpcomingOnly) ||
+    sort !== DEFAULT_SORT ||
+    page !== 1;
   const rangeStart = pagination.total
     ? (pagination.page - 1) * pagination.limit + 1
     : 0;
@@ -361,6 +372,16 @@ export default function Applications() {
               ))}
             </select>
 
+            {hasCustomControls && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="inline-flex items-center justify-center rounded-xl border-2 border-on-surface bg-surface-container-lowest px-3 py-2.5 font-space text-sm font-bold text-on-surface shadow-brutal-sm transition-all hover:-translate-y-0.5 hover:bg-primary-fixed"
+              >
+                Clear Filters
+              </button>
+            )}
+
             <button
               type="button"
               aria-haspopup="dialog"
@@ -390,18 +411,11 @@ export default function Applications() {
           </div>
         )}
 
-        {successMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-center gap-2 rounded-xl border-2 border-on-surface bg-success-container px-4 py-2 font-dm text-sm font-semibold text-on-success-container shadow-brutal-sm"
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              check_circle
-            </span>
-            {successMessage}
-          </div>
-        )}
+        <SuccessAlert
+          message={successMessage}
+          resetKey={successRevision}
+          onDismiss={() => setSuccessMessage('')}
+        />
 
         {error ? (
           <section
