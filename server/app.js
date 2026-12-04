@@ -8,6 +8,7 @@ const errorHandler = require('./src/middleware/errorHandler');
 const apiRoutes    = require('./src/routes/index');
 
 const app = express();
+app.set('trust proxy', 1);
 
 // ── Security headers ─────────────────────────────────────────────────────────
 app.use(helmet());
